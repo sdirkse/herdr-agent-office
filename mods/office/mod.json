@@ -1,0 +1,26 @@
+{
+  "place": "none",
+  "title": "Agent Office",
+  "palette": [
+    {
+      "title": "Agent Office",
+      "command": "office.open",
+      "words": "game money office idle"
+    },
+    {
+      "title": "Agent Office: Shop",
+      "command": "office.shop",
+      "words": "shop buy upgrade desk"
+    },
+    {
+      "title": "Agent Office: Growth",
+      "command": "office.growth",
+      "words": "office levels funding rounds growth"
+    },
+    {
+      "title": "Agent Office: Achievements",
+      "command": "office.achievements",
+      "words": "office achievements awards trophies rounds"
+    }
+  ]
+}
