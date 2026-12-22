@@ -354,9 +354,9 @@ export default class Office extends View {
       ...OFFICE_ITEMS.filter(i => i.wall).map(i => card(i, true)),
       ...(e.canStyle() ? [
         heading("FLOOR"),
-        ...STYLES.filter(i => i.kind === "floor").map(styleCard),
-        heading("WALL COLOUR"),
-        ...STYLES.filter(i => i.kind === "wall").map(styleCard),
+        ...STYLES.filter(i => i.kind === "floor" && (!i.look || i.look === e.level().look)).map(styleCard),
+        heading("WALL"),
+        ...STYLES.filter(i => i.kind === "wall" && (!i.look || i.look === e.level().look)).map(styleCard),
       ] : [
         heading("FLOOR & WALL"),
         div().p(12).rounded(10).bg(t.surface).border(1).border_color(t.border).text_size(12).text_color(t.muted)
@@ -449,7 +449,7 @@ export default class Office extends View {
           if (!e.move()) return;
           // Wall pieces where the new office's windows are go into storage.
           const lv = e.level();
-          setRoom(lv.w, lv.h, Boolean(lv.garage));
+          setRoom(lv.w, lv.h, lv.look);
           for (const f of e.placed()) if (isWallItem(f.item) && !placeOk(f.item, f.x, f.y, e.placed(), f.uid)) e.storeFloor(f.uid);
           moveIn(); this.movedAt = Date.now();
         }) : button("move", "Meet the goals to move", "off"),
@@ -559,8 +559,13 @@ export default class Office extends View {
     const e = this.engine;
     const level = e.level();
     // When the room changes size (a narrower layout), pieces that no longer fit go into storage.
-    if (setRoom(level.w, level.h, Boolean(level.garage)) && e.loaded)
+    if (setRoom(level.w, level.h, level.look) && e.loaded)
       for (const f of e.placed()) if (!placeOk(f.item, f.x, f.y, e.placed(), f.uid)) e.storeFloor(f.uid);
+    // Once per office: wall pieces hanging where this office has a window or its lift go into storage.
+    if (e.loaded && this.wallsChecked !== level.look) {
+      this.wallsChecked = level.look;
+      for (const f of e.placed()) if (isWallItem(f.item) && !placeOk(f.item, f.x, f.y, e.placed(), f.uid)) e.storeFloor(f.uid);
+    }
     const desks = e.desks(list);
     const nameOf = a => a.tab_name && !/^\d+$/.test(a.tab_name) ? a.tab_name : a.space_name;
     const placing = this.shopOpen ? this.placingOpts() : null;
@@ -577,7 +582,7 @@ export default class Office extends View {
       : this.movedAt && Date.now() - this.movedAt < 12_000
         ? note("moved-ok", e.company().level === 0 && e.company().rounds
             ? `${stageName(e.company().rounds)} raised! Income is now ×${e.multiplier()}. Your team starts over in a garage.`
-            : `Welcome to the ${level.name}! More open floor to fill${e.company().level === 1 ? ", and real windows" : ""}.`, "Nice")
+            : `Welcome to the ${level.name}! ${level.welcome ?? ""}`, "Nice")
       : this.shopOpen && this.arranging ? note("arrange-done", "Arranging: drag furniture to move it; ✕ puts a piece in storage.", "Done")
       : placing && h_flex().flex_none().mx(24).mt(12).px(14).py(8).gap(10).items_center().rounded(9)
       .bg(t.surface).border(1).border_color(t.accent)

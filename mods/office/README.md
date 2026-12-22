@@ -49,8 +49,8 @@ and the arcade.
 |---|---|---|
 | Digital clock (2) | $15 | shows the real time in red LED digits; dragged along the back wall |
 | Wall art (4) | $20 | a framed print, each one different; dragged along the back wall |
-| Floor styles (not in the garage) | $25 each | carpet, tiles or polished concrete (wood is free) |
-| Wall colours (not in the garage) | $25 each | sage, terracotta, cream or charcoal (navy is free) |
+| Floor styles (not in the garage) | $25 each | carpet, tiles or polished concrete (wood is free, and so is the floor the office comes with) |
+| Wall colours (not in the garage) | $25 each | sage, terracotta, cream or charcoal (navy is free, and so is the wall the office comes with) |
 
 A style is bought once and can then be switched back and forth for free. Styles belong to the office: they stay behind when you move.
 
@@ -60,14 +60,22 @@ The catalogue lives in `shop.js`, the drawings in `scene.js` (`FURNITURE`).
 
 The **📈** button in the header (or the palette: *Agent Office: Growth*) shows how far the company is.
 
-A run moves through four offices. Each one is deeper and adds more open floor; the width stays the same, so the room fits beside the shop. Moving needs that office's goals met. Desks with their upgrades, furniture and wall pieces come along; floor and wall styles stay behind. Every office from the Loft on has windows whose sky follows the time of day.
+A run moves through four offices. Each one is a little deeper (80 px) and adds some open floor; the width stays the same, so the room fits beside the shop. Moving needs that office's goals met. Desks with their upgrades, furniture and wall pieces come along; floor and wall styles stay behind. Every office is a different building: its own back wall, windows and view, and a floor and wall it comes with (free there, and only there). The sky outside follows the time of day.
 
 | Office | Size | Goals to move in (before any round) |
 |---|---|---|
 | Garage | 980 × 560 | where you start: concrete, breeze blocks, a roll-up door |
-| Loft (windows from here on) | 980 × 760 | earn $150 this run, own 3 pieces of floor furniture |
-| Office floor | 980 × 960 | earn $500 this run, give 4 desks a bonus upgrade |
-| Penthouse | 980 × 1160 | earn $1,500 this run, have 4 agents working at once |
+| Loft | 980 × 640 | earn $150 this run, own 3 pieces of floor furniture |
+| Office floor | 980 × 720 | earn $500 this run, give 4 desks a bonus upgrade |
+| Penthouse | 980 × 800 | earn $1,500 this run, have 4 agents working at once |
+
+| Office | What it looks like |
+|---|---|
+| Loft | exposed brick (paint it and it stays brick), arched factory windows over low roofs, a duct along the ceiling, wooden floor |
+| Office floor | grey walls, a tiled ceiling with strip lights, windows with blinds and the towers next door, a lift, carpet |
+| Penthouse | walnut panelling, glass from floor to ceiling over the skyline, brass trim, a marble floor with a brass inlay |
+
+Wall pieces keep clear of the windows and the lift; ones that end up behind them go into storage.
 
 From the Penthouse, once you've earned $3,000 this run, you can **raise a funding round**:
 
@@ -81,7 +89,7 @@ Every round makes the next run harder: money goals grow ×1.8 per round (rounded
 
 The panels hide what's ahead: no list of offices, no income multiplier until the first round, no future round names or bonuses.
 
-Goals and offices live in `levels.js`.
+Goals and offices live in `levels.js` (`look`, `styles`); each look is drawn in `scene.js` (`windowPane`, `wallDetail`, `floorDetail`, `outside`).
 
 ## Install
 

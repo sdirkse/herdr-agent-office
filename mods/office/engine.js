@@ -155,7 +155,17 @@ class Engine {
   // ---------- the office's styles (state.office): they stay behind when you move ----------
 
   office() {
-    return this.state.office ??= { floor: "wood", wall: "navy", owned: ["floor-wood", "wall-navy"] };
+    const o = this.state.office ??= { floor: "wood", wall: "navy", owned: ["floor-wood", "wall-navy"] };
+    // Each office comes with a floor and wall of its own (levels.js), free there. A new office
+    // starts with them; so does a save from before offices had a look, unless it was restyled.
+    const lv = this.level();
+    if (lv.styles && o.look !== lv.look) {
+      if (o.floor === "wood") o.floor = lv.styles.floor;
+      if (o.wall === "navy") o.wall = lv.styles.wall;
+      for (const id of [`floor-${lv.styles.floor}`, `wall-${lv.styles.wall}`]) if (!o.owned.includes(id)) o.owned.push(id);
+      o.look = lv.look;
+    }
+    return o;
   }
   owns(itemId) { return this.office().owned.includes(itemId); }
   canStyle() { return !this.level().garage; }

@@ -36,12 +36,17 @@ export const OFFICE_ITEMS = [
 ];
 
 // Looks for the floor and the back wall: bought once, then switched between for free. They belong
-// to the office: not in the garage, and left behind when you move.
+// to the office: not in the garage, and left behind when you move. One with a `look` is only
+// for sale in that office (levels.js), where it is what the place comes with.
 export const STYLES = [
   { id: "floor-wood", kind: "floor", style: "wood", name: "Wooden floor", price: 0 },
   { id: "floor-carpet", kind: "floor", style: "carpet", name: "Carpet", price: 25 },
   { id: "floor-tiles", kind: "floor", style: "tiles", name: "Tiles", price: 25 },
   { id: "floor-concrete", kind: "floor", style: "concrete", name: "Polished concrete", price: 25 },
+  { id: "floor-marble", kind: "floor", style: "marble", name: "Marble", price: 0, look: "penthouse" },
+  { id: "wall-brick", kind: "wall", style: "brick", name: "Exposed brick", price: 0, look: "loft" },
+  { id: "wall-plaster", kind: "wall", style: "plaster", name: "Office grey", price: 0, look: "office" },
+  { id: "wall-walnut", kind: "wall", style: "walnut", name: "Walnut panelling", price: 0, look: "penthouse" },
   { id: "wall-navy", kind: "wall", style: "navy", name: "Navy", price: 0 },
   { id: "wall-sage", kind: "wall", style: "sage", name: "Sage", price: 25 },
   { id: "wall-terracotta", kind: "wall", style: "terracotta", name: "Terracotta", price: 25 },
