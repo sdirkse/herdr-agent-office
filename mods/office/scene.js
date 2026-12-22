@@ -56,7 +56,7 @@ const box = (x, y, w, h, color) => div().absolute().left(x * K).top(y * K).w(w *
 // the floor under their chair. The floor right of the tables is left open for the shop.
 
 // The room's size comes with the office you're in (levels.js): see setRoom.
-let W = 980, FLOOR_H = 560, GARAGE = true;
+let W = 980, FLOOR_H = 560, LOOK = "garage";   // the look: garage, loft, office or penthouse
 const WALL = 96;
 const DESK_W = 80, TABLE_W = 2 * DESK_W, TABLE_D = 34;  // table: two desks, 34 deep
 const T_X0 = 24, T_DX = 180, T_COLS = 3;                // three tables to a row, 20 apart
@@ -94,8 +94,8 @@ function layOutCircles() {
 layOutCircles();
 
 /** Sets the room's size for the office you're in. Call before room() and placeOk(). */
-export function setRoom(w, h, garage = false) {
-  GARAGE = garage;
+export function setRoom(w, h, look = "loft") {
+  LOOK = look;
   if (w === W && h === FLOOR_H) return false;
   W = w; FLOOR_H = h;
   layOutCircles();
@@ -641,13 +641,18 @@ function table(k, byDesk, now, opts) {
 export const FLOOR_X0 = CORRIDOR_R + 14;          // the open floor starts right of the tables
 export const WALL_ITEM_Y = 72;                    // where wall pieces hang (their bottom edge)
 export const isWallItem = id => Boolean(FURNITURE[id]?.wall);
-// Offices from the loft up have windows: one per 300 px of back wall, evenly spaced. The garage
-// has a roll-up door instead. Wall pieces keep clear of both (wallBlocks).
+// Offices from the loft up have windows: one per 300 px of back wall, evenly spaced. Their shape
+// comes with the look: arched factory windows in the loft, office windows with blinds, glass from
+// floor to ceiling in the penthouse. The garage has a roll-up door instead, and the office floor
+// a lift. Wall pieces keep clear of all of them (wallBlocks).
 const GARAGE_DOOR = () => ({ x0: W - 270, x1: W - 40, y0: 8, y1: WALL - 5 });
-const wallBlocks = () => GARAGE ? [GARAGE_DOOR()] : windowsNow();
+const LIFT = () => ({ x0: 18, x1: 78, y0: 24, y1: WALL - 5 });
+const wallBlocks = () => LOOK === "garage" ? [GARAGE_DOOR()]
+  : LOOK === "office" ? [{ ...LIFT(), x1: LIFT().x1 + 8 }, ...windowsNow()] : windowsNow();
 const windowsNow = () => {
   const n = Math.floor(W / 300), step = W / n;
-  return Array.from({ length: n }, (_, k) => step * (k + 0.5)).map(x => ({ x0: x - 72, x1: x + 72, y0: 14, y1: 82 }));
+  const [half, y0, y1] = LOOK === "penthouse" ? [120, 4, WALL - 5] : LOOK === "loft" ? [72, 8, 84] : [72, 16, 82];
+  return Array.from({ length: n }, (_, k) => step * (k + 0.5)).map(x => ({ x0: x - half, x1: x + half, y0, y1 }));
 };
 
 const solid = (z, ...els) => [[z, els]];
@@ -843,6 +848,7 @@ export const FLOOR_STYLES = {
   carpet: { base: "#39465a", line: "#3e4c61" },
   tiles: { base: "#5b6068", line: "#6b7079" },
   concrete: { base: "#545759", line: "#4a4d4f" },
+  marble: { base: "#3a3c45", line: "#4c4f5a" },
 };
 export const WALL_STYLES = {
   navy: { base: "#2f3447", trim: "#22252f" },
@@ -850,6 +856,9 @@ export const WALL_STYLES = {
   terracotta: { base: "#7a4b3c", trim: "#5e392d" },
   cream: { base: "#b9ae98", trim: "#8f8673" },
   charcoal: { base: "#2b2b2e", trim: "#1c1c1e" },
+  brick: { base: "#8b4f3d", trim: "#4a3328" },
+  plaster: { base: "#a9b0b8", trim: "#7d848d" },
+  walnut: { base: "#4d382b", trim: "#2e2019" },
 };
 
 /** The floor's pattern: planks, carpet stripes, a tile grid or concrete slabs. */
@@ -861,24 +870,138 @@ function floorPattern(style, x0, y0, w, h) {
   if (style === "carpet") hline(8);
   else if (style === "tiles") { hline(40); vline(40); }
   else if (style === "concrete") { hline(160); vline(200); }
+  else if (style === "marble") {
+    // Big slabs, with a small brass square where every other four meet.
+    hline(48); vline(48);
+    for (let y = y0 + 96; y < y0 + h; y += 96) for (let x = x0 + 96; x < x0 + w; x += 96)
+      parts.push(box(x - 2, y - 2, 5, 5, "#b8954a99").rounded(1));
+  }
   else hline(30);
   return parts;
 }
 
-/** The sky through the windows, by the hour: day, sunset, or night with stars. */
-function windowPane(w) {
+/** The sky, by the hour: day, sunset, or night. */
+function skyNow() {
   const hour = new Date().getHours();
   const night = hour < 6 || hour >= 21, dusk = !night && (hour >= 18 || hour < 8);
-  const sky = night ? "#1b2a4a" : dusk ? "#e9a46a" : "#8ec5ff";
-  const pane = box(w.x0, w.y0, w.x1 - w.x0, w.y1 - w.y0, "#c9c2b8").rounded(3).p(4)
-    .child(div().size_full().relative().rounded(2).overflow_hidden().bg(sky)
-      .when(dusk, el => el.child(box(0, 36, 136, 24, "#f2c27b")))
-      .when(night, el => el.child(box(18, 12, 2, 2, "#fff")).child(box(70, 28, 2, 2, "#fff"))
-        .child(box(110, 8, 2, 2, "#fff")).child(box(40, 40, 2, 2, "#fff")))
-      .when(!night && !dusk, el => el.child(box(20, 14, 34, 10, "#ffffffcc").rounded_full())
-        .child(box(84, 30, 26, 8, "#ffffffaa").rounded_full()))
-      .child(box(66, 0, 4, 60, "#c9c2b8")).child(box(0, 28, 136, 3, "#c9c2b8")));
-  return [pane, box(w.x0 - 4, w.y1, w.x1 - w.x0 + 8, 4, "#b3ab9f").rounded(1)];
+  return { night, dusk, sky: night ? "#1b2a4a" : dusk ? "#e9a46a" : "#8ec5ff" };
+}
+
+// The town outside, the same every time: [x, width, height (0..1 of what the look allows)].
+const mix = n => { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return (n ^ (n >>> 15)) >>> 0; };
+let TOWN = [], TOWN_W = 0;
+function town() {
+  if (TOWN_W === W) return TOWN;
+  TOWN = []; TOWN_W = W;
+  for (let x = -12, n = 0; x < W; n++) {
+    const r = mix(n + 1);
+    const bw = 16 + r % 22;
+    TOWN.push([x, bw, ((r >>> 8) % 100) / 100, r]);
+    x += bw + (r >>> 20) % 3;
+  }
+  return TOWN;
+}
+
+/**
+ * What you see through a pane at room x `x0`, `pw` × `ph`: the sky, the sun or moon, and the town.
+ * How much town depends on how high up you are: low roofs from the loft, the towers next door from
+ * the office floor, and the whole skyline far below the penthouse.
+ */
+function outside(x0, pw, ph) {
+  const { night, dusk, sky } = skyNow();
+  const el = div().absolute().left(0).top(0).w(pw).h(ph).overflow_hidden().bg(sky);
+  if (dusk) el.child(box(0, ph * 0.55, pw, ph * 0.45, "#f2c27b"));
+  if (night) for (let k = 0; k < 6; k++) {
+    const r = hash(`star-${Math.round(x0)}-${k}`);
+    el.child(box(r % pw, (r >> 8) % (ph * 0.6), 2, 2, "#ffffff"));
+  } else if (!dusk) el.child(box(pw * 0.12, ph * 0.18, 34, 10, "#ffffffcc").rounded_full())
+    .child(box(pw * 0.62, ph * 0.36, 26, 8, "#ffffffaa").rounded_full());
+  const sunX = W / 2 - 40 - x0;
+  if (sunX > -20 && sunX < pw) el.child(box(sunX, dusk ? ph * 0.42 : ph * 0.1, 16, 16, night ? "#f1efe0" : dusk ? "#ff9d5c" : "#fff3b0").rounded_full());
+  const [low, high] = LOOK === "loft" ? [0.12, 0.38] : LOOK === "office" ? [0.45, 1.05] : [0.1, 0.48];
+  const tones = night ? ["#101627", "#161d33"] : dusk ? ["#5a4352", "#6b4f58"] : LOOK === "office" ? ["#6f8fb3", "#84a3c4"] : ["#5f7fa6", "#7391b6"];
+  for (const [bx, bw, part, r] of town()) {
+    if (bx + bw < x0 || bx > x0 + pw) continue;
+    const bh = Math.round(ph * (low + (high - low) * part));
+    el.child(box(bx - x0, ph - bh, bw, bh, tones[r % 2]));
+    // Lit windows at night, glints of glass by day.
+    for (let k = 0; k < (LOOK === "loft" ? 1 : 3); k++) {
+      const q = mix(r + k + 1), wx = 3 + q % Math.max(1, bw - 8), wy = 4 + (q >>> 9) % Math.max(1, bh - 8);
+      if (wy < bh - 2) el.child(box(bx - x0 + wx, ph - bh + wy, 3, 3, night ? "#ffd97a" : "#ffffff44"));
+    }
+  }
+  return el;
+}
+
+/** A window of the office you're in, at the wall block `w`. */
+function windowPane(w) {
+  const ww = w.x1 - w.x0, wh = w.y1 - w.y0;
+  if (LOOK === "loft") {
+    // A factory window: an arched steel frame with many small panes, on a stone sill.
+    const f = 4, pw = ww - 2 * f, ph = wh - f;
+    const glass = div().absolute().left(f).top(f).w(pw).h(ph).rounded_t(26).overflow_hidden().child(outside(w.x0 + f, pw, ph));
+    for (let x = pw / 6; x < pw - 1; x += pw / 6) glass.child(box(x - 1, 0, 2, ph, "#26282c"));
+    for (let y = ph / 4; y < ph - 1; y += ph / 4) glass.child(box(0, y - 1, pw, 2, "#26282c"));
+    return [box(w.x0, w.y0, ww, wh, "#26282c").rounded_t(30).child(glass),
+      box(w.x0 - 6, w.y1, ww + 12, 5, "#b9b0a2").rounded(1)];
+  }
+  if (LOOK === "penthouse") {
+    // Glass from floor to ceiling in a slim dark frame, the skyline behind it.
+    const f = 2, pw = ww - 2 * f, ph = wh - f;
+    const glass = div().absolute().left(f).top(f).w(pw).h(ph).overflow_hidden().child(outside(w.x0 + f, pw, ph));
+    for (let x = pw / 3; x < pw - 1; x += pw / 3) glass.child(box(x - 1, 0, 2, ph, "#1a1a1d"));
+    glass.child(box(14, 0, 9, ph, "#ffffff14")).child(box(pw / 3 + 20, 0, 5, ph, "#ffffff10"));   // reflections
+    return [box(w.x0, w.y0, ww, wh, "#1a1a1d").child(glass)];
+  }
+  // The office floor: an aluminium frame, two panes, and blinds let halfway down.
+  const f = 4, pw = ww - 2 * f, ph = wh - 2 * f;
+  const glass = div().absolute().left(f).top(f).w(pw).h(ph).overflow_hidden().child(outside(w.x0 + f, pw, ph));
+  for (let y = 0; y < ph * 0.42; y += 4) glass.child(box(0, y, pw, 3, "#e9e6dc")).child(box(0, y + 3, pw, 1, "#bdb9ad"));
+  glass.child(box(pw / 2 - 2, 0, 4, ph, "#5b626d"));
+  return [box(w.x0, w.y0, ww, wh, "#5b626d").rounded(2).child(glass),
+    box(w.x0 - 4, w.y1, ww + 8, 4, "#878e98").rounded(1)];
+}
+
+/** What the building adds to its back wall, behind the windows: `wall` is the wall's style. */
+function wallDetail(wall) {
+  const wins = windowsNow(), inWindow = x => wins.some(w => x > w.x0 && x < w.x1);
+  const parts = [];
+  if (LOOK === "loft") {
+    // Brick, whatever colour it is painted, and a duct along the ceiling.
+    const line = darker(wall.base, 0.2);
+    for (let row = 0; row * 12 < WALL - 5; row++) {
+      parts.push(box(0, row * 12, W, 1, line));
+      for (let x = row % 2 ? 16 : 0; x < W; x += 32) if (!inWindow(x)) parts.push(box(x, row * 12, 1, 12, line));
+    }
+    parts.push(box(0, 0, W, 6, "#8d9299"), box(0, 6, W, 1, "#5f646b"));
+    for (let x = 70; x < W; x += 140) parts.push(box(x, 0, 5, 7, "#6f747b"));
+  } else if (LOOK === "office") {
+    // A tiled ceiling with strip lights, and the lift everyone comes up in.
+    parts.push(box(0, 0, W, 10, "#dedcd4"), box(0, 10, W, 1, "#00000040"));
+    for (let x = 60; x < W; x += 60) parts.push(box(x, 0, 1, 10, "#c2c0b8"));
+    for (let x = 98; x < W; x += 240) parts.push(box(x, 3, 44, 5, "#fffbe0").rounded(1));
+    const l = LIFT(), lw = l.x1 - l.x0, lh = l.y1 - l.y0;
+    parts.push(
+      box(l.x0 + lw / 2 - 13, l.y0 - 12, 26, 11, "#15171c").rounded(2).flex().items_center().justify_center()
+        .font_family("Menlo").text_size(7.5).font_bold().text_color("#ffb347").child("12"),
+      box(l.x0, l.y0, lw, lh, "#3d4148").rounded_t(2),
+      box(l.x0 + 4, l.y0 + 4, lw / 2 - 5, lh - 4, "#aeb4bc"), box(l.x0 + lw / 2 + 1, l.y0 + 4, lw / 2 - 5, lh - 4, "#a2a8b0"),
+      box(l.x1 + 4, l.y0 + 30, 5, 10, "#d3d6db").rounded(1), box(l.x1 + 5.5, l.y0 + 32, 2, 2, "#ffb347").rounded_full());
+  } else if (LOOK === "penthouse") {
+    // Panelling between the glass, over a brass rail.
+    const line = darker(wall.base, 0.22);
+    for (let x = 22; x < W; x += 22) if (!inWindow(x)) parts.push(box(x, 0, 1, WALL - 5, line));
+    parts.push(box(0, 0, W, 3, "#b8954a"));
+  }
+  return parts;
+}
+
+/** What the building adds to its floor, flat under everything. */
+function floorDetail(h) {
+  if (LOOK !== "penthouse") return [];
+  // A brass inlay around the room.
+  const m = 10, c = "#b8954a99";
+  return [box(m, WALL + m, W - 2 * m, 2, c), box(m, h - m - 2, W - 2 * m, 2, c), box(m, WALL + m, 2, h - WALL - 2 * m, c), box(W - m - 2, WALL + m, 2, h - WALL - 2 * m, c)];
 }
 
 /** The garage: a breeze-block wall, a roll-up door, a bare bulb and a stained concrete floor. */
@@ -902,13 +1025,15 @@ function garage(h) {
 }
 
 function walls(h, office) {
-  if (GARAGE) return garage(h);
+  if (LOOK === "garage") return garage(h);
   const wall = WALL_STYLES[office?.wall] ?? WALL_STYLES.navy;
   return [
     box(0, 0, W, WALL, wall.base),
-    box(0, WALL - 5, W, 5, wall.trim),
+    ...wallDetail(wall),
+    box(0, WALL - 5, W, 5, LOOK === "penthouse" ? "#b8954a" : wall.trim),
     ...windowsNow().flatMap(windowPane),
     ...floorPattern(office?.floor, 0, WALL, W, h - WALL),
+    ...floorDetail(h),
   ];
 }
 

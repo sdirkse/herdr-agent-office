@@ -11,9 +11,12 @@ An idle game inside Herdr. Your coding agents are the staff of a small company: 
 **Office screen** (props `{ "part": "screen" }`, a child of a layout stack beside your work column; without the stack it opens as a tab):
 
 - **Header:** "Agent Office", "N in the office · M working", then the buttons "← Back to work", "📈 {office} · {stage}" (a green dot and green border when you can move or raise), "🛒 Shop" and "🏆", and two stat cards. CASH shows cash and "+$x per second". ◆ CREDITS shows "API costs saved since {date}".
-- **The room** is 980px wide. Its depth depends on the office: Garage 560, Loft 760, Office floor 960, Penthouse 1160. A 96px back wall runs across the top.
+- **The room** is 980px wide. Its depth depends on the office: Garage 560, Loft 640, Office floor 720, Penthouse 800 (deeper still when more than twelve agents need another row of desks). A 96px back wall runs across the top.
   - The Garage has breeze blocks, a roll-up door, a hanging bulb, and a concrete floor with oil stains.
-  - Later offices have windows (one per 300px, their sky following the time of day) and a floor and wall style.
+  - Every later office is a different building, with windows (one per 300px) whose sky follows the time of day, and a floor and wall it comes with (free there, and only there):
+    - Loft: exposed brick `#8b4f3d` (painted, it stays brick), arched steel factory windows over low roofs, a duct along the ceiling, wooden floor.
+    - Office floor: grey walls `#a9b0b8`, a tiled ceiling with strip lights, windows with half-lowered blinds and the towers next door, a lift on the left showing floor 12, carpet.
+    - Penthouse: walnut panelling `#4d382b`, glass from floor to ceiling (240px wide) over the skyline, brass trim `#b8954a`, a dark marble floor with a brass inlay.
 - **Desks:** two-desk tables (each desk 80 wide, the table 34 deep), three tables to a row starting at x 24, 180 apart, rows 185 apart, as many rows as the agents need (at least 2). Under each desk is the agent's name (tab name, or space name) and "{status} · ${earned}".
 - **Open floor:** everything right of the tables (from about x 590). Idle agents stand there in four loose chat circles, and it's where bought furniture goes.
 - **Side panels** (330px wide, one at a time, to the right of the room):
@@ -81,7 +84,7 @@ An idle game inside Herdr. Your coding agents are the staff of a small company: 
 - **Keep draw work cheap:** the embedded JS engine silently cuts off long work inside a draw. Pathfinding uses a typed-array grid and a binary heap. If a person still ends up stuck, they re-route.
 - **Commands can arrive in several copies of the mod:** act on each command once (a 500ms dedupe).
 - **The room only redraws while visible,** on a 1s timer. Walking and animations are native transitions and loops.
-- **The room is fixed at 980px wide** so it fits beside a 330px panel. Bigger offices grow deeper, not wider.
+- **The room is fixed at 980px wide** so it fits beside a 330px panel. Bigger offices grow a little deeper (80px each), not wider; what sets them apart is the building, not the size.
 - **Prices in `premium.py` are a fixed table:** keep it in step with API list prices. Unknown models count as unpriced tokens.
 
 ## Done when

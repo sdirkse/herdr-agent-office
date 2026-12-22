@@ -31,15 +31,19 @@ const tidy = x => { const m = 10 ** Math.max(0, Math.floor(Math.log10(x)) - 1); 
 const scaled = (base, r) => tidy(base * GOAL_SCALE ** r);
 
 // `w` × `h`: the room's size. Desks always stay left; the rest is open floor. Offices grow deeper,
-// not wider, so the room still fits beside the shop. The garage
+// not wider, so the room still fits beside the shop. `look` is the building (scene.js draws its
+// wall, windows and view); `styles` the floor and wall it comes with, free there. The garage
 // is the garage; every office after it has windows and can be restyled.
 export const LEVELS = [
-  { name: "Garage", about: "Where every great company starts.", w: 980, h: 560, garage: true, goals: () => [] },
-  { name: "Loft", about: "A loft of your own, with big windows and room to breathe.", w: 980, h: 760,
+  { name: "Garage", about: "Where every great company starts.", w: 980, h: 560, garage: true, look: "garage", goals: () => [] },
+  { name: "Loft", about: "A loft of your own, with big windows and room to breathe.", w: 980, h: 640,
+    look: "loft", styles: { floor: "wood", wall: "brick" }, welcome: "Exposed brick, factory windows and more floor to fill.",
     goals: r => [earned(scaled(150, r)), floorPieces(3 + r)] },
-  { name: "Office floor", about: "A whole floor: space for a proper lounge.", w: 980, h: 960,
+  { name: "Office floor", about: "A whole floor: space for a proper lounge.", w: 980, h: 720,
+    look: "office", styles: { floor: "carpet", wall: "plaster" }, welcome: "Carpet, a lift and a view from the twelfth floor.",
     goals: r => [earned(scaled(500, r)), upgradedDesks(Math.min(8, 4 + r))] },
-  { name: "Penthouse", about: "The top floor. Investors are calling.", w: 980, h: 1160,
+  { name: "Penthouse", about: "The top floor. Investors are calling.", w: 980, h: 800,
+    look: "penthouse", styles: { floor: "marble", wall: "walnut" }, welcome: "Marble, walnut and the skyline at your feet.",
     goals: r => [earned(scaled(1500, r)), workingAtOnce(Math.min(6, 4 + Math.floor(r / 2)))] },
 ];
 
